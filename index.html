@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SafeScan - Receiver Risk Checker</title>
+  <meta name="description" content="Test a Random Forest model trained on the IBM AMLSim anti-money-laundering data. Enter an account's payment history and get Safe, Caution or Risky.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#top" aria-label="SafeScan home">
+      <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5 4.5 5.5v6c0 4.6 3.1 8.4 7.5 10 4.4-1.6 7.5-5.4 7.5-10v-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 12.5h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      SafeScan
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#data">Dataset</a>
+      <a href="#models">Model comparison</a>
+      <a href="#test" class="nav-cta">Test the model</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="intro wrap">
+    <h1>Check a receiver before you send money.</h1>
+    <p class="lede">SafeScan reads an account's payment history and labels it <strong>Safe</strong>, <strong>Caution</strong> or <strong>Risky</strong>. The score comes from a Random Forest trained on IBM's anti-money-laundering simulator data.</p>
+  </section>
+
+  <!-- ============ 1. DATASET ============ -->
+  <section id="data" class="block wrap" aria-labelledby="data-h">
+    <h2 id="data-h">The training data</h2>
+    <p class="section-lede"><strong>IBM Anti-Money Laundering Simulator (AMLSim)</strong>: account-level banking transactions and suspicious account patterns. This page lists only the columns that were used to train the model. Names, addresses, bank ids and other columns were dropped as empty, constant or answer-leaking.</p>
+
+    <dl class="facts" id="facts"></dl>
+
+    <h3>Columns used from the CSV files</h3>
+    <div class="table-wrap">
+      <table class="plain" id="used-columns">
+        <thead><tr><th>File</th><th>Column</th><th>Used for</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h3>First rows of each file (used columns only)</h3>
+    <div id="previews" class="previews"></div>
+
+    <h3>The 8 inputs the model sees</h3>
+    <p class="muted">Built from the columns above, one row per account. Bars compare the average value for normal and suspicious accounts.</p>
+    <div class="table-wrap">
+      <table class="plain" id="features-table">
+        <thead>
+          <tr><th>Input</th><th>Meaning</th>
+            <th><span class="key key-normal"></span>Normal (average)</th>
+            <th><span class="key key-sus"></span>Suspicious (average)</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <p class="output-note"><strong>Output:</strong> <code>is_suspicious</code> is 1 when the account appears in a confirmed suspicious-activity alert and 0 otherwise. The model's probability is then turned into Safe (below 20%), Caution (20% to 80%) or Risky (80% or more).</p>
+  </section>
+
+  <!-- ============ 2. MODEL COMPARISON ============ -->
+  <section id="models" class="block wrap" aria-labelledby="models-h">
+    <h2 id="models-h">How the six models compare</h2>
+    <p class="section-lede">Each model was scored on accounts it had never seen. Random Forest ties Gradient Boosting on every metric (F1 0.9966, precision 1.0) and is the model used in the test below.</p>
+
+    <div class="chart-head">
+      <ul class="legend" id="legend" aria-label="Legend"></ul>
+      <fieldset class="seg">
+        <legend class="sr-only">Axis range</legend>
+        <label><input type="radio" name="axis" value="zoom" checked><span>Zoomed axis (from 0.60)</span></label>
+        <label><input type="radio" name="axis" value="full"><span>Full axis (from 0)</span></label>
+      </fieldset>
+    </div>
+
+    <div class="chart" id="chart" role="img" aria-label="Grouped bar chart comparing accuracy, precision, recall and F1 for six models. The table below has every value."></div>
+    <div class="tooltip" id="tooltip" role="status" hidden></div>
+    <p class="muted" id="axis-note"></p>
+
+    <div class="table-wrap">
+      <table class="plain nums" id="compare-table">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 3. TEST ============ -->
+  <section id="test" class="block wrap" aria-labelledby="test-h">
+    <h2 id="test-h">Test the Random Forest</h2>
+    <p class="section-lede">Describe the receiver account with the sliders, then press <strong>Predict</strong>. The model runs in your browser, so nothing is sent anywhere.</p>
+
+    <div class="examples">
+      <span class="examples-label">Start from a real account:</span>
+      <button type="button" class="chip" data-example="normal">Normal account</button>
+      <button type="button" class="chip" data-example="borderline">Borderline account</button>
+      <button type="button" class="chip" data-example="suspicious">Suspicious account</button>
+    </div>
+
+    <div class="test-grid">
+      <form class="inputs" id="form" autocomplete="off" onsubmit="return false">
+        <fieldset>
+          <legend>Payments received</legend>
+          <div id="group-received" class="slider-list"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Payments sent</legend>
+          <div id="group-sent" class="slider-list"></div>
+        </fieldset>
+      </form>
+
+      <aside class="result" id="result" aria-labelledby="result-h">
+        <h3 id="result-h">Result</h3>
+
+        <button type="button" class="predict" id="predict">Predict</button>
+
+        <div class="verdict" id="verdict" aria-live="polite">
+          <p class="verdict-empty" id="verdict-empty">Set the inputs and press Predict to see the risk level.</p>
+          <div class="verdict-body" id="verdict-body" hidden>
+            <div class="verdict-word" id="verdict-word"></div>
+            <p class="verdict-text" id="verdict-text"></p>
+            <p class="verdict-prob">Risk probability <strong id="verdict-prob"></strong></p>
+            <p class="stale-note" id="stale-note" hidden>Inputs changed. Press Predict to update.</p>
+          </div>
+        </div>
+
+        <div class="gauge" id="gauge" aria-hidden="true">
+          <div class="gauge-marker" id="gauge-marker" hidden><span id="gauge-marker-label"></span></div>
+          <div class="gauge-zones">
+            <span class="zone zone-safe"></span><span class="zone zone-caution"></span><span class="zone zone-risky"></span>
+          </div>
+          <div class="gauge-labels">
+            <span class="gl gl-safe">Safe<small>under 20%</small></span>
+            <span class="gl gl-caution">Caution<small>20 to 80%</small></span>
+            <span class="gl gl-risky">Risky<small>80% and up</small></span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>The data is synthetic (AMLSim), so results on real payments will differ. Retrain on real labelled data before using this for real decisions. Caution has no official label in the data: it is the zone where the model is unsure.</p>
+  </div>
+</footer>
+
+<script src="data/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
